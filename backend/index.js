@@ -4,7 +4,9 @@ import cors from "cors";
 import path from "path";
 import fs from "fs";
 import { createServer } from "http";
+import mongoose from "mongoose";
 import { Server } from "socket.io";
+import { createAdapter } from "@socket.io/mongo-adapter";
 
 import connectDB from "./config/db.js";
 import apiRoutes from "./routes/apiRoutes.js";
@@ -44,19 +46,97 @@ const io = new Server(httpServer, {
 });
 
 app.set("io", io);
+let databaseConnectionPromise;
+let socketAdapterPromise;
+const ensureDatabaseConnection = () => {
+    if (!databaseConnectionPromise) {
+        databaseConnectionPromise = connectDB().catch((error) => {
+            databaseConnectionPromise = undefined;
+            throw error;
+        });
+    }
+    return databaseConnectionPromise;
+};
+
+const ensureSocketAdapter = async () => {
+    await ensureDatabaseConnection();
+
+    if (!socketAdapterPromise) {
+        socketAdapterPromise = (async () => {
+            const isVercelDeployment = ["production", "preview"].includes(
+                process.env.VERCEL_ENV
+            );
+            const database = mongoose.connection.db;
+            const topology = await database.admin().command({ hello: 1 });
+            const supportsChangeStreams = Boolean(topology.setName || topology.msg === "isdbgrid");
+
+            if (!supportsChangeStreams) {
+                if (isVercelDeployment) {
+                    throw new Error(
+                        "Vercel Socket.IO signaling requires MONGO_URI to point to a MongoDB replica set or sharded cluster."
+                    );
+                }
+                return;
+            }
+
+            const events = database.collection("socket.io-adapter-events");
+            await events.createIndex(
+                { createdAt: 1 },
+                { expireAfterSeconds: 3600 }
+            );
+            io.adapter(createAdapter(events, { addCreatedAtField: true }));
+            console.log("Socket.IO MongoDB adapter is ready");
+        })().catch((error) => {
+            socketAdapterPromise = undefined;
+            throw error;
+        });
+    }
+
+    return socketAdapterPromise;
+};
+
+io.use(async (socket, next) => {
+    try {
+        await ensureSocketAdapter();
+        next();
+    } catch (error) {
+        next(error);
+    }
+});
 registerSignaling(io);
 
 // MIDDLEWARE
 app.use(cors(corsOptions));
 app.use(express.json());
+app.use(async (req, res, next) => {
+    try {
+        await ensureDatabaseConnection();
+        next();
+    } catch (error) {
+        next(error);
+    }
+});
 
 // ROUTES
 app.use("/api", apiRoutes);
 
+// ERROR HANDLING
+app.use((error, req, res, next) => {
+    console.log("SERVER ERROR:", error);
+
+    if (res.headersSent) {
+        return next(error);
+    }
+
+    return res.status(500).json({
+        message: "Something went wrong"
+    });
+});
+
 // START SERVER
 const startServer = async () => {
     try {
-        await connectDB();
+        await ensureDatabaseConnection();
 
         // Only mount the frontend when started from the root folder or on Render
         if (process.env.SERVE_FRONTEND === "true") {
@@ -78,15 +158,6 @@ const startServer = async () => {
             }
         }
 
-        // ERROR HANDLING
-        app.use((error, req, res, next) => {
-            console.log("SERVER ERROR:", error);
-
-            return res.status(500).json({
-                message: "Something went wrong"
-            });
-        });
-
         httpServer.listen(PORT, () => {
             console.log(`Server is running on port ${PORT}`);
             console.log("Socket.IO server is ready");
@@ -97,4 +168,8 @@ const startServer = async () => {
     }
 };
 
-startServer();
+if (!process.env.VERCEL) {
+    startServer();
+}
+
+export default httpServer;

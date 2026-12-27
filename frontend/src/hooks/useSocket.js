@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 
@@ -5,9 +6,9 @@ let globalSocket = null;
 
 export function getSocket() {
   if (!globalSocket) {
-    // In dev, Vite proxies /socket.io directly to backend
-    globalSocket = io(window.location.origin, {
-      transports: ['websocket', 'polling'],
+    globalSocket = io(import.meta.env.VITE_API_URL, {
+      path: '/socket.io',
+      transports: ['websocket'],
       reconnectionAttempts: 10,
       reconnectionDelay: 1000,
     });
@@ -22,17 +23,10 @@ export function useSocket() {
   useEffect(() => {
     const socket = socketRef.current;
 
-    const handleConnect = () => {
-      setIsConnected(true);
-    };
+    const handleConnect = () => setIsConnected(true);
+    const handleDisconnect = () => setIsConnected(false);
 
-    const handleDisconnect = () => {
-      setIsConnected(false);
-    };
-
-    if (socket.connected) {
-      handleConnect();
-    }
+    if (socket.connected) handleConnect();
 
     socket.on('connect', handleConnect);
     socket.on('disconnect', handleDisconnect);
