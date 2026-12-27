@@ -113,6 +113,24 @@ app.use(async (req, res, next) => {
         await ensureDatabaseConnection();
         next();
     } catch (error) {
+        if (req.path === "/api/health") {
+            const code = !process.env.MONGO_URI
+                ? "MONGO_URI_MISSING"
+                : error?.code === 8000 || error?.codeName === "AtlasError"
+                    ? "MONGO_AUTH_FAILED"
+                    : ["ENOTFOUND", "ECONNREFUSED", "ETIMEDOUT"].includes(error?.code)
+                        ? "MONGO_NETWORK_ERROR"
+                        : "MONGO_CONNECTION_FAILED";
+
+            console.error("Database health check failed:", code);
+            res.set("Cache-Control", "no-store");
+            return res.status(503).json({
+                status: "error",
+                database: "unavailable",
+                code
+            });
+        }
+
         next(error);
     }
 });
