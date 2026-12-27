@@ -6,7 +6,7 @@ let globalSocket = null;
 
 export function getSocket() {
   if (!globalSocket) {
-    globalSocket = io(import.meta.env.VITE_API_URL, {
+    globalSocket = io(window.location.origin, {
       path: '/socket.io',
       transports: ['websocket'],
       reconnectionAttempts: 10,
