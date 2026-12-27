@@ -151,6 +151,12 @@ export const ReceiverView = ({ initialCode = '' }) => {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
+            {!isConnected && (
+              <p role="status" className="text-center text-xs text-rose-600">
+                Waiting for transfer server. Check that the backend is running and connected to MongoDB.
+              </p>
+            )}
+
             <div className="py-2">
               <OtpInput value={inputCode} onChange={setInputCode} disabled={!isConnected} />
             </div>

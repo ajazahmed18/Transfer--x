@@ -295,6 +295,12 @@ export const SenderView = () => {
                 ))}
               </div>
 
+              {!isConnected && (
+                <p role="status" className="text-center text-xs text-rose-600">
+                  Waiting for transfer server. Check that the backend is running and connected to MongoDB.
+                </p>
+              )}
+
               <button
                 id="start-send-staged-btn"
                 type="button"
