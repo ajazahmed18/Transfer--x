@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import confetti from 'canvas-confetti';
 import { useSocket } from './useSocket';
 import { getStoredIceServers } from '../utils/iceServers';
+import { apiUrl } from '../utils/api';
 
 export function useReceiver() {
   const { socket, isConnected } = useSocket();
@@ -68,7 +69,7 @@ export function useReceiver() {
       };
 
       try {
-        await fetch('/api/transfers', {
+        await fetch(apiUrl('/api/transfers'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(historyPayload),

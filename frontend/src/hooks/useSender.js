@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { useSocket } from './useSocket';
 import { getStoredIceServers } from '../utils/iceServers';
 import { sendMultipleFilesThroughDataChannel } from '../utils/webrtc';
+import { apiUrl } from '../utils/api';
 
 export function useSender() {
   const { socket, isConnected } = useSocket();
@@ -63,7 +64,7 @@ export function useSender() {
       };
 
       try {
-        await fetch('/api/transfers', {
+        await fetch(apiUrl('/api/transfers'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(historyPayload),

@@ -1,12 +1,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
+import { API_ORIGIN } from '../utils/api';
 
 let globalSocket = null;
 
 export function getSocket() {
   if (!globalSocket) {
-    globalSocket = io(window.location.origin, {
+    globalSocket = io(API_ORIGIN, {
       path: '/socket.io',
       transports: ['websocket'],
       reconnectionAttempts: 10,

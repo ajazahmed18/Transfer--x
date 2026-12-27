@@ -125,8 +125,10 @@ Use these settings when deploying as a Node Web Service:
 
 ## Deploying on Vercel
 
-The root `vercel.json` deploys the standalone `frontend/` Vite app and `backend/` Express server as services in one project. The frontend is public at `/`; `/api/*` and `/socket.io/*` route to the backend on the same domain.
+The root `vercel.json` deploys the standalone `frontend/` Vite app and `backend/` Express server as services in one project. Set the Vercel project's Root Directory to the repository root so Vercel reads this file. The frontend is public at `/`; `/api/*` and `/socket.io/*` route to the backend on the same domain.
 
 Set `MONGO_URI` in the Vercel project environment variables to a MongoDB replica set or sharded cluster. Vercel uses the MongoDB Socket.IO adapter to relay signaling events between backend function instances, and MongoDB change streams require one of those cluster types. The local standalone MongoDB setup can still be used for `npm run dev`.
+
+If the frontend and backend are deployed as separate Vercel projects instead, set `VITE_API_URL` in the frontend project's environment variables to the backend deployment origin, and set `CLIENT_URL` in the backend project to the frontend deployment origin. Redeploy the frontend after changing `VITE_API_URL` because Vite embeds it during the build.
 
 Run `vercel dev` from the repository root to develop the services together.
