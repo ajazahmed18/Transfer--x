@@ -6,6 +6,10 @@
       "destination": "https://transferx-backend.vercel.app/api/:path*"
     },
     {
+      "source": "/socket.io/",
+      "destination": "https://transferx-backend.vercel.app/socket.io/"
+    },
+    {
       "source": "/socket.io/:path*",
       "destination": "https://transferx-backend.vercel.app/socket.io/:path*"
     }
