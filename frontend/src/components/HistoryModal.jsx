@@ -12,7 +12,6 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { formatBytes } from "../utils/formatters";
-import { apiUrl } from "../utils/api";
 import { FileIcon } from "./FileIcon";
 
 function formatTransferDate(dateValue) {
@@ -35,7 +34,7 @@ export const HistoryModal = ({ isOpen, onClose }) => {
     setError("");
 
     try {
-      const res = await fetch(apiUrl("/api/transfers"));
+      const res = await fetch("/api/transfers");
       if (!res.ok) {
         throw new Error("Could not fetch transfers");
       }
@@ -60,7 +59,7 @@ export const HistoryModal = ({ isOpen, onClose }) => {
 
   async function handleClearHistory() {
     try {
-      const res = await fetch(apiUrl("/api/transfers"), { method: "DELETE" });
+      const res = await fetch("/api/transfers", { method: "DELETE" });
       if (!res.ok) {
         throw new Error("Clear failed");
       }
