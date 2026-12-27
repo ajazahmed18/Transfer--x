@@ -6,7 +6,11 @@ let globalSocket = null;
 
 export function getSocket() {
   if (!globalSocket) {
-    globalSocket = io(window.location.origin, {
+    const socketOrigin = import.meta.env.PROD
+      ? 'https://transferx-backend.vercel.app'
+      : window.location.origin;
+
+    globalSocket = io(socketOrigin, {
       path: '/socket.io',
       transports: ['websocket'],
       reconnectionAttempts: 10,
